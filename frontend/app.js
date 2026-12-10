@@ -108,7 +108,7 @@ async function loadCombos() {
     const d = await api("/api/materials/combos?" + p);
     grid.innerHTML = "";
     const head = grid.createTHead().insertRow();
-    for (const c of ["Vendor Name", "Item Name", "Material ID", "Keywords (comma separated)"]) {
+    for (const c of ["Vendor Name", "Item Name", "Unit", "# Bids", "Material ID", "Keywords (comma separated)"]) {
       const th = document.createElement("th");
       th.textContent = c;
       head.appendChild(th);
@@ -131,6 +131,8 @@ async function loadCombos() {
       if (dirty.has(k)) tr.classList.add("dirty");
       tr.insertCell().textContent = r.vendor;
       tr.insertCell().textContent = r.name;
+      tr.insertCell().textContent = r.unit || "";
+      tr.insertCell().textContent = r.bid_count;
       tr.insertCell().appendChild(makeInput(edit.mat_id, change("mat_id")));
       tr.insertCell().appendChild(makeInput(edit.keywords, change("keywords")));
     }

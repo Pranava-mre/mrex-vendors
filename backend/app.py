@@ -67,8 +67,12 @@ def table_rows(name):
 
 
 COMBOS_FROM = """
-    FROM (SELECT DISTINCT "Vendor Name" AS vendor, "Name" AS name FROM bid_items_table
-          WHERE "Vendor Name" IS NOT NULL AND "Name" IS NOT NULL) b
+    FROM (SELECT "Vendor Name" AS vendor, "Name" AS name,
+                 COUNT(DISTINCT NULLIF(TRIM("Bid #"), '')) AS bid_count,
+                 STRING_AGG(DISTINCT NULLIF(TRIM("Unit"), ''), ', ' ORDER BY NULLIF(TRIM("Unit"), '')) AS unit
+          FROM bid_items_table
+          WHERE "Vendor Name" IS NOT NULL AND "Name" IS NOT NULL
+          GROUP BY "Vendor Name", "Name") b
     LEFT JOIN (SELECT "Vendor Name" AS vendor, "Mat Name" AS name,
                       MAX("Mat ID") AS mat_id,
                       (array_agg("Keywords") FILTER (WHERE "Keywords" IS NOT NULL))[1] AS keywords
@@ -96,8 +100,8 @@ def material_combos():
         cur.execute(f"SELECT COUNT(*) AS n {COMBOS_FROM} {clause}", params)
         total = cur.fetchone()["n"]
         cur.execute(
-            f"SELECT b.vendor, b.name, m.mat_id, m.keywords {COMBOS_FROM} {clause} "
-            "ORDER BY b.vendor, b.name LIMIT %s OFFSET %s",
+            f"SELECT b.vendor, b.name, b.unit, b.bid_count, m.mat_id, m.keywords {COMBOS_FROM} {clause} "
+            "ORDER BY b.bid_count DESC, b.vendor, b.name LIMIT %s OFFSET %s",
             params + [limit, offset],
         )
         rows = cur.fetchall()
