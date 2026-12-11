@@ -110,17 +110,28 @@ def material_combos():
 
 @app.post("/api/materials")
 def save_materials():
-    items = (request.get_json(silent=True) or {}).get("items")
+    payload = request.get_json(silent=True)
+    items = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(items, list):
         return jsonify(error="'items' list required"), 400
+    validated = []
+    for index, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            return jsonify(error=f"Item {index} must be an object"), 400
+        vendor, name, mat_id = item.get("vendor"), item.get("name"), item.get("mat_id")
+        keywords = item.get("keywords")
+        if keywords is None:
+            keywords = []
+        if not isinstance(vendor, str) or not vendor.strip() or not isinstance(name, str) or not name.strip():
+            return jsonify(error=f"Item {index} requires a vendor and item name"), 400
+        if not isinstance(mat_id, str) or not mat_id.strip():
+            return jsonify(error=f"Item {index} requires a non-empty Material ID"), 400
+        if not isinstance(keywords, list) or not all(isinstance(keyword, str) for keyword in keywords):
+            return jsonify(error=f"Item {index} keywords must be a list of strings"), 400
+        validated.append((vendor, name, mat_id.strip(), [keyword.strip() for keyword in keywords if keyword.strip()] or None))
     updated = inserted = 0
     with get_cursor() as cur:
-        for it in items:
-            vendor, name = it.get("vendor"), it.get("name")
-            mat_id = (it.get("mat_id") or "").strip()
-            if not vendor or not name or not mat_id:
-                continue
-            kw = [k.strip() for k in (it.get("keywords") or []) if str(k).strip()] or None
+        for vendor, name, mat_id, kw in validated:
             cur.execute(
                 'UPDATE material_id_table SET "Mat ID" = %s, "Keywords" = %s '
                 'WHERE "Vendor Name" = %s AND "Mat Name" = %s',
