@@ -58,11 +58,21 @@ def table_rows(name):
         target = sql.SQL("{}.{}").format(sql.Identifier(SCHEMA), sql.Identifier(name))
         cur.execute(sql.SQL("SELECT COUNT(*) AS n FROM {}").format(target))
         total = cur.fetchone()["n"]
-        cur.execute(
-            sql.SQL("SELECT * FROM {} LIMIT %s OFFSET %s").format(target), (limit, offset)
-        )
+        if name == "material_id_table":
+            query = sql.SQL(
+                'SELECT *, CASE WHEN "Mat ID" IS NULL OR TRIM("Mat ID") = \'\' THEN 0 '
+                'ELSE COUNT(*) OVER (PARTITION BY "Mat ID") END AS "Mat ID Count" '
+                'FROM {} ORDER BY LOWER("Mat ID") NULLS LAST, "Mat ID", "Vendor Name", "Mat Name" '
+                'LIMIT %s OFFSET %s'
+            ).format(target)
+        else:
+            query = sql.SQL("SELECT * FROM {} LIMIT %s OFFSET %s").format(target)
+        cur.execute(query, (limit, offset))
         rows = cur.fetchall()
         columns = [d.name for d in cur.description]
+        if name == "material_id_table":
+            columns.remove("Mat ID Count")
+            columns.insert(columns.index("Mat ID") + 1, "Mat ID Count")
     return jsonify(columns=columns, rows=rows, total=total, limit=limit, offset=offset)
 
 

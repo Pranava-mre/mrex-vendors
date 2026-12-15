@@ -15,4 +15,8 @@ python app.py
 
 Open http://localhost:5000.
 
+In the Tables tab, `material_id_table` is sorted alphabetically by Mat ID.
+The Mat ID Count column shows how many rows share that exact ID across the
+entire table; blank IDs have a count of zero.
+
 Azure notes: allow your client IP in the server's networking/firewall rules; SSL is required (`DB_SSLMODE=require`).
